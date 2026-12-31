@@ -1,14 +1,13 @@
 // this is the welcome page (the opening page)
-import { Container, Button } from '@mui/material'
-
-const NavBar = () => {
-    return (
-        <div> HelloWorld </div>
-    )
-};
+import { Container, Box } from '@mui/material'
+import { NavBar } from '../components/static'
 
 function WelcomePage() {
-    return <Container> Hello! </Container>
+    return (
+    <Container>  
+        <NavBar />
+    </Container>
+    )
 }
 
 export default WelcomePage;
