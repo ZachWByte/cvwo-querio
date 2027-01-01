@@ -140,6 +140,7 @@ go get github.com/gin-gonic/gin
 ```bash
 mkdir backend
 cd backend
+touch main.go
 ```
 
 
@@ -172,3 +173,60 @@ open http://localhost:8080/ping, expect {"message":"pong"}
 ```
 
 
+## PostgreSQL setup
+
+
+### Setup:
+1. Install postgres from [here](https://postgresapp.com/downloads.html)
+2. Click **Initialize** (first time only)
+3. Type this into the terminal:
+```bash
+sudo mkdir -p /etc/paths.d && echo /Applications/Postgres.app/Contents/Versions/latest/bin | sudo tee /etc/paths.d/postgresapp
+```
+
+4. Opena new terminal
+```bash
+psql --version
+createdb querio
+```
+
+- Can check the postgres app to see that querio is running right now
+
+5. Creating the database (AND editing the database)
+```bash (inside of backend)
+mkdir db
+touch db/schema.sql
+```
+
+
+Learn how to use (PostGres)[https://www.youtube.com/watch?v=P8rrhZTPEAQ]
+- Implemenst he ACID model (Atomicity, COnsistency, Isolation, Durability)
+- It adds in OOP stuff aspect
+- allows for richer data types
+
+- TOAST (The oversized-attribute storage technique):
+  - large value  (2kb) --> compresses it (lossless algorithm)
+  
+
+- "Out-of-line Storage": any data that is too large (eg. a random description) will now store a pointer to a Table (improving performance)
+- **Analogy**: think of a row as an array with one slot per column, where each item can be a different size. If the row gets too large (about 2 KB), PostgreSQL automatically compresses the largest items or moves them somewhere else (the TOAST table), leaving a pointer in their slot.
+
+- MVCC (Multi-Version Concurrency Control)
+- Allow multiple reading / writing (multiple trasncations) can happen without blocking each other 
+
+- **xmin**: hidden column, the transaction that created this row version
+- **xmax**: hidden column, the transaction that deleted or updated (replaced) it (0 if haven't been updated- **xmin**: hidden column, the transaction that created this row version
+- **xmax**: hidden column, the transaction that deleted or updated (replaced) it)
+
+### Syntax:
+#### Data Types:
+| Type | For | Examples: |
+
+
+
+
+| `SERIAL` | Id that counts up by itself (is an integer)|
+| `INTEGER` | Whole numbers |
+| `TEXT` | Any text |
+| `BOOLEAN` | `TRUE` / `FALSE` |
+| `TIMESTAMPTZ` | Date and time |w
