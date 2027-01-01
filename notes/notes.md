@@ -141,7 +141,9 @@ const firstTask = first
 ```
 
 ```typescript
-type NewTask = Omit<Task, 'id'>;
+type NewTask = Omit<Task, 'id'>; // remove the 'id' field from the structure
+
+const changes: Partial<Task> = {status: 'done',}; // makes it optional
 ```
 
 

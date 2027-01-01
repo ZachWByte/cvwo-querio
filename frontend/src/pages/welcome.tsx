@@ -4,9 +4,12 @@ import { NavBar } from '../components/static'
 
 function WelcomePage() {
     return (
-    <Container>  
+    <>
         <NavBar />
-    </Container>
+        <Container maxWidth="xl">  
+            
+        </Container>
+    </>
     )
 }
 
