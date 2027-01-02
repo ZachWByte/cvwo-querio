@@ -1,9 +1,12 @@
+-- here is a nice table of everything:
+
+
 -- the possible roles a user can take up
 CREATE TYPE USERROLES AS ENUM ('user', 'moderator', 'admin');
 
 -- some of these are extra features (TODO: Extra)
 CREATE TYPE POSTTYPE AS ENUM ('ask', 'share', 
-    'discuss', 'annoucement', 'poll', 'event', 'others');
+    'discuss', 'announcement', 'poll', 'event', 'others');
 
 -- moderators: manage topics / take-down post
 -- admin: moderators + remove / promote moderators
@@ -71,7 +74,9 @@ CREATE TABLE topics (
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     created_by INTEGER NOT NULL REFERENCES users(id),
 
-    points INTEGER NOT NULL DEFAULT 0 -- cached (subscribed)
+    points INTEGER NOT NULL DEFAULT 0, -- cached (subscribed)
+
+    is_deleted BOOLEAN NOT NULL DEFAULT FALSE
 );
     
 CREATE TABLE topics_subscribed (
@@ -86,7 +91,7 @@ CREATE TABLE topics_subscribed (
 
 CREATE TABLE posts (
     id SERIAL PRIMARY KEY,
-    title VARCHAR(64) NOT NULL,
+    title VARCHAR(128) NOT NULL,
 
     -- stats about the post:
     post_type POSTTYPE NOT NULL DEFAULT('ask'),
@@ -104,19 +109,72 @@ CREATE TABLE posts (
     is_archived BOOLEAN DEFAULT FALSE,
     is_private BOOLEAN DEFAULT FALSE,
     is_anonymous BOOLEAN DEFAULT FALSE,
-    is_solved BOOLEAN DEFAULT FALSE
+    is_solved BOOLEAN DEFAULT FALSE,
+    is_deleted BOOLEAN DEFAULT FALSE -- note this is for karma tracking
 
 );
 
 CREATE TABLE post_votes (
-    user_id INTEGER NOT NULL REFERENCES users(id),
-    post_id INTEGER NOT NULL REFERENCES posts(id),
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    post_id INTEGER NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
 
     -- 1 is upvote, 0 is not upvotes, -1 is downvote
     points INTEGER NOT NULL DEFAULT 0 CHECK( points IN (-1, 0, 1)),
     
-    flagged BOOLEAN DEFAULT FALSE,
+    flagged BOOLEAN NOT NULL DEFAULT FALSE,
     last_updated TIMESTAMPTZ NOT NULL DEFAULT NOW(),
 
     PRIMARY KEY (user_id, post_id)
 );
+
+CREATE TABLE comments (
+    id SERIAL PRIMARY KEY,
+    post_id INTEGER NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
+    
+    cmt_desc TEXT NOT NULL,
+    cmt_pict INTEGER REFERENCES images(id) ON DELETE SET NULL,
+
+    -- comment info: 
+    -- if a user is deleted: it will be "soft deleted", whether the user chooses to leave thier comment seen 
+    -- is another thing.
+    created_by INTEGER REFERENCES users(id) NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    modified_at TIMESTAMPTZ DEFAULT NULL,
+
+    -- NUll MEANS: it isn't a reply to another comment
+    -- if previous comment wasn't soft deleted (this one will be removed.)
+    replying_to INTEGER DEFAULT NULL REFERENCES comments(id) ON DELETE CASCADE,
+
+    is_pinned BOOLEAN DEFAULT FALSE NOT NULL,
+    is_deleted BOOLEAN DEFAULT FALSE NOT NULL,
+    is_anonymous BOOLEAN DEFAULT FALSE NOT NULL
+);
+
+CREATE TABLE comment_votes (
+    user_id INTEGER NOT NULL REFERENCES users(id),
+    comment_id INTEGER NOT NULL REFERENCES comments(id),
+    
+    -- 1 is upvote, 0 is not upvotes, -1 is downvote
+    points INTEGER NOT NULL DEFAULT 0 CHECK( points IN (-1, 0, 1)),
+
+    flagged BOOLEAN NOT NULL DEFAULT FALSE,
+
+    last_updated TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (user_id, comment_id)
+);
+
+-- this is the extra features can handle it later
+CREATE TABLE revision_items (
+    id SERIAL PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id),
+    
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    modified_at TIMESTAMPTZ DEFAULT NULL,
+
+    post_id INTEGER REFERENCES posts(id), -- how to make can be nullable?
+    content TEXT
+    
+);
+
+
+-- extra comments here:
