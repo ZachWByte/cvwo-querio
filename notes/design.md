@@ -220,13 +220,65 @@ Learn how to use (PostGres)[https://www.youtube.com/watch?v=P8rrhZTPEAQ]
 
 ### Syntax:
 #### Data Types:
-| Type | For | Examples: |
+### PostgreSQL data types
+
+| Category | Data types (range or example) |
+|---|---|
+| Whole numbers | `SMALLINT`: -32,768 to 32,767<br>`INTEGER`: about -2.1 billion to 2.1 billion<br>`BIGINT`: about -9.2 quintillion to 9.2 quintillion |
+| Auto-counting numbers | `SMALLSERIAL`: 1 to 32,767<br>`SERIAL`: 1 to about 2.1 billion<br>`BIGSERIAL`: 1 to about 9.2 quintillion |
+| Decimals | `NUMERIC(5, 2)`: exact, -999.99 to 999.99<br>`REAL`: approximate, about 6 digits, `3.14159`<br>`DOUBLE PRECISION`: approximate, about 15 digits, `3.14159265358979` |
+| Text | `CHAR(2)`: always 2 characters, `'SG'`<br>`VARCHAR(50)`: 0 to 50 characters, `'zach'`<br>`TEXT`: no set limit (about 1 GB at most), `'A long post...'` |
+| True / false | `BOOLEAN`: `TRUE`, `FALSE` or `NULL` |
+| Date and time | `DATE`: `'2027-01-24'`<br>`TIME`: `'23:59:00'`<br>`TIMESTAMP`: `'2027-01-24 23:59:00'`<br>`TIMESTAMPTZ`: `'2027-01-24 23:59:00+08'`<br>`INTERVAL`: `'7 days'`, `'2 hours'` |
+| JSON | `JSON`: stored exactly as typed, `'{"theme": "dark"}'`<br>`JSONB`: faster to search, usually the better choice |
+| Arrays | `INTEGER[]`: `'{1, 2, 3}'`<br>`TEXT[]`: `'{maths, cs}'` |
+| Your own types | `ENUM`: one of your listed values, `'ask'` or `'share'`<br>Composite: several fields together, `ROW('1 Main Street', '123456')` |
+| Unique ids | `UUID`: `'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11'` |
+| Ranges | `INT4RANGE`: `'[1, 10)'` means 1 to 9<br>`DATERANGE`: `'[2027-01-01, 2027-01-24)'` |
+| Search | `TSVECTOR`: text prepared for searching<br>`TSQUERY`: the search itself, `'go & react'` |
+| Network | `INET`: an IP address, `'192.168.1.1'` |
+| Location | `POINT`: x and y, `'(103.77, 1.29)'` |
+| Raw data | `BYTEA`: bytes, `'\xDEADBEEF'` |
 
 
+### PostgreSQL constraints (column rules)
+
+Pattern: `column_name DATA_TYPE RULES`, e.g. `title VARCHAR(200) NOT NULL`
+
+| Category | Rules (what it does or example) |
+|---|---|
+| Identity | `PRIMARY KEY`: the row's unique id, never empty<br>`PRIMARY KEY (member_id, book_id)`: two columns together form the id |
+| Required or unique | `NOT NULL`: can't be empty<br>`UNIQUE`: no repeats, e.g. emails<br>`UNIQUE (title, author)`: the combination can't repeat |
+| Default values | `DEFAULT FALSE`<br>`DEFAULT 0`<br>`DEFAULT 'basic'`<br>`DEFAULT NOW()`: the current time |
+| Checks | `CHECK (stars BETWEEN 1 AND 5)`<br>`CHECK (level IN ('basic', 'premium'))`<br>`CHECK (LENGTH(title) > 0)`: not blank |
+| Links (foreign keys) | `REFERENCES books(id)`: must match an existing book |
+| When the linked row is deleted | `ON DELETE CASCADE`: delete this row too<br>`ON DELETE SET NULL`: keep this row, clear the link<br>`ON DELETE RESTRICT`: block the delete |
+
+#### All together
+```sql
+CREATE TABLE reviews (
+  id SERIAL PRIMARY KEY,
+  book_id INTEGER NOT NULL REFERENCES books(id) ON DELETE CASCADE,
+  stars SMALLINT NOT NULL CHECK (stars BETWEEN 1 AND 5),
+  content TEXT NOT NULL,
+  is_hidden BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+```
+
+- Put a comma after every line except the last
+- You can combine rules on one column: `email TEXT NOT NULL UNIQUE`
+- Two rows can both have `NULL` in a `UNIQUE` column, so add `NOT NULL` if it's required
 
 
-| `SERIAL` | Id that counts up by itself (is an integer)|
-| `INTEGER` | Whole numbers |
-| `TEXT` | Any text |
-| `BOOLEAN` | `TRUE` / `FALSE` |
-| `TIMESTAMPTZ` | Date and time |w
+| Keyword | What it does | Example |
+|---|---|---|
+| `SERIAL` | Fills in the next number by itself | `id SERIAL` |
+| `PRIMARY KEY` | Makes it the row's unique id | `id SERIAL PRIMARY KEY` |
+| `REFERENCES` | Links to a row in another table (foreign key) | `book_id INTEGER REFERENCES books(id)` |
+| `ON DELETE CASCADE` | Deletes this row when the linked row is deleted | `REFERENCES books(id) ON DELETE CASCADE` |
+| `NOT NULL` | Can't be empty | `title TEXT NOT NULL` |
+| `UNIQUE` | No repeats | `email TEXT UNIQUE` |
+| `DEFAULT` | Value used if you don't give one | `is_hidden BOOLEAN DEFAULT FALSE` |
+| `NOW()` | The current date and time | `created_at TIMESTAMPTZ DEFAULT NOW()` |
+| `CHECK` | Only allows values that pass a test | `CHECK (stars BETWEEN 1 AND 5)` |

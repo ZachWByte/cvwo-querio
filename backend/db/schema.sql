@@ -1,6 +1,10 @@
 -- the possible roles a user can take up
 CREATE TYPE USERROLES AS ENUM ('user', 'moderator', 'admin');
 
+-- some of these are extra features (TODO: Extra)
+CREATE TYPE POSTTYPE AS ENUM ('ask', 'share', 
+    'discuss', 'annoucement', 'poll', 'event', 'others');
+
 -- moderators: manage topics / take-down post
 -- admin: moderators + remove / promote moderators
 
@@ -26,6 +30,9 @@ CREATE TABLE IMAGES (
     crop crop_rect,
 
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+
+    -- circular reference: (so i used alter)
+    -- created_by INTEGER REFERENCES users(id)
 );
 
 -- username max: 32 characters,
@@ -37,19 +44,24 @@ CREATE TABLE users (
         (email LIKE '_%@_%._%')), 
     hashed_password VARCHAR(60) NOT NULL,
     user_role USERROLES NOT NULL DEFAULT 'user',
-    points INT NOT NULL DEFAULT 0, -- cache
     
     is_deleted BOOLEAN NOT NULL DEFAULT FALSE, 
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
 
     -- stuff user can change 
     user_desc TEXT,
-    user_pict INTEGER REFERENCES images(id) ON DELETE SET NULL
+    user_pict INTEGER REFERENCES images(id) ON DELETE SET NULL,
+
+    points INTEGER NOT NULL DEFAULT 0 -- cache
 );
+
+-- to prevent circular reference
+ALTER TABLE images 
+    ADD COLUMN created_by INTEGER REFERENCES users(id);
 
 CREATE TABLE topics (
     id SERIAL PRIMARY KEY,
-    topic_name VARCHAR(32) UNIQUE NOT NULL CHECK(username = LOWER(username)),
+    topic_name VARCHAR(32) UNIQUE NOT NULL CHECK(topic_name = LOWER(topic_name)),
     
     topic_desc TEXT,
 
@@ -58,6 +70,53 @@ CREATE TABLE topics (
 
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     created_by INTEGER NOT NULL REFERENCES users(id),
+
+    points INTEGER NOT NULL DEFAULT 0 -- cached (subscribed)
 );
     
+CREATE TABLE topics_subscribed (
+    user_id INTEGER NOT NULL REFERENCES users(id),
+    topic_id INTEGER NOT NULL REFERENCES topics(id),
+    
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    notification_on BOOLEAN NOT NULL DEFAULT FALSE,
 
+    PRIMARY KEY (user_id, topic_id)
+);
+
+CREATE TABLE posts (
+    id SERIAL PRIMARY KEY,
+    title VARCHAR(64) NOT NULL,
+
+    -- stats about the post:
+    post_type POSTTYPE NOT NULL DEFAULT('ask'),
+    topic_id INTEGER NOT NULL REFERENCES topics(id),
+    created_by INTEGER NOT NULL REFERENCES users(id),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    modified_at TIMESTAMPTZ DEFAULT NULL,
+
+    -- # one posts can only have one photo (TODO: use either array or another table):
+    posts_pict INTEGER REFERENCES images(id) ON DELETE SET NULL,
+    posts_desc TEXT,
+
+    -- external stuff
+    -- is archived (still visible, no new comments) while private means that only the poster can see
+    is_archived BOOLEAN DEFAULT FALSE,
+    is_private BOOLEAN DEFAULT FALSE,
+    is_anonymous BOOLEAN DEFAULT FALSE,
+    is_solved BOOLEAN DEFAULT FALSE
+
+);
+
+CREATE TABLE post_votes (
+    user_id INTEGER NOT NULL REFERENCES users(id),
+    post_id INTEGER NOT NULL REFERENCES posts(id),
+
+    -- 1 is upvote, 0 is not upvotes, -1 is downvote
+    points INTEGER NOT NULL DEFAULT 0 CHECK( points IN (-1, 0, 1)),
+    
+    flagged BOOLEAN DEFAULT FALSE,
+    last_updated TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+
+    PRIMARY KEY (user_id, post_id)
+);
